@@ -132,6 +132,17 @@ The original file name is stored in the `consult--candidate' property."
   (or (consult--lookup-candidate selected candidates)
       (cons 'new (string-trim selected "[# ]+" "[# ]+"))))
 
+(defun consult-deft--preview-state ()
+  "Return a Consult-compatible preview state function for notes."
+  (let ((preview (consult--file-preview)))
+    (lambda (action cand)
+      (funcall preview action
+               (and (stringp cand)
+                    (or (get-text-property 0 'consult--candidate cand)
+                        ;; Async preview may hand us the raw rg output
+                        ;; before/without the transformed display string.
+                        cand))))))
+
 ;;; Command
 
 ;;;###autoload
@@ -161,6 +172,7 @@ INITIAL is optional initial input for the minibuffer."
                    :initial initial
                    :require-match nil
                    :lookup #'consult-deft--lookup
+                   :state (consult-deft--preview-state)
                    :category 'file
                    :sort nil)))
       (pcase result
